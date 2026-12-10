@@ -13,7 +13,13 @@
             let tag_name: String
         }
 
+        /// volumeHUD-PS is a local fork with no published releases; comparing against upstream's
+        /// version numbers would offer an "update" that replaces this fork. Set to a repo with
+        /// releases to re-enable.
+        static let releasesRepo: String? = nil
+
         static func isUpdateAvailable() async throws -> Bool {
+            guard releasesRepo != nil else { return false }
             let url = URL(string: "https://api.github.com/repos/dannystewart/volumeHUD/releases/latest")!
             var request = URLRequest(url: url)
             request.setValue("application/vnd.github.v3+json", forHTTPHeaderField: "Accept")

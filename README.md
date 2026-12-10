@@ -1,3 +1,14 @@
+# volumeHUD-PS
+
+A personal fork of [dannystewart/volumeHUD](https://github.com/dannystewart/volumeHUD) (MIT License, © Danny Stewart). Full credit to the original. It adds:
+
+- **A huge, centered HUD.** Sizes: Classic (200pt), Large (35% of the screen), **CD Case** (default: a real ~12.5 cm square on displays that report their physical size, otherwise 55% of the screen), and Massive (80%). Every measurement is scaled from the 200pt design, so it stays sharp. Position, opacity and duration are adjustable in Settings.
+- **A menu bar volume indicator.** Shows the speaker icon and a percentage. Mute shows a red **MUTED** badge. Clicking opens a volume slider, a mute toggle, an output device picker, a HUD preview and Settings. Option-click toggles mute.
+
+See [docs/PLAN.md](docs/PLAN.md) for the design notes. Upstream's README follows.
+
+---
+
 # volumeHUD
 
 A simple macOS app that brings back the classic volume and brightness HUDs.

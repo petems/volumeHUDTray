@@ -19,6 +19,7 @@ struct SettingsView: View {
 
     let loginItemManager: LoginItemManager
     let onStyleChange: () -> Void
+    var onPreview: () -> Void = {}
     let onBrightnessChange: () -> Void
     let onQuit: () -> Void
 
@@ -43,6 +44,8 @@ struct SettingsView: View {
                 AppearanceSection(
                     onStyleChange: onStyleChange,
                 )
+                SizeSection(onPreview: onPreview)
+                MenuBarSection()
             }
             .formStyle(.grouped)
             .scrollDisabled(true)
@@ -145,6 +148,65 @@ private struct AppearanceSection: View {
                 Picker("HUD Display", selection: $volumeHUDFollowsMouse) {
                     Text("Always Use Primary Display").tag(false)
                     Text("Follow Mouse Cursor").tag(true)
+                }
+            }
+        }
+    }
+}
+
+// MARK: - SizeSection
+
+private struct SizeSection: View {
+    @AppStorage(HUDSize.preferenceKey) private var hudSize: HUDSize = .default
+    @AppStorage(HUDPosition.preferenceKey) private var hudPosition: HUDPosition = .center
+    @AppStorage(HUDSizing.opacityKey) private var hudOpacity: Double = HUDSizing.defaultOpacity
+    @AppStorage(HUDSizing.timeoutKey) private var hudTimeout: Double = HUDSizing.defaultTimeout
+
+    let onPreview: () -> Void
+
+    var body: some View {
+        Section("Size & Position") {
+            SettingsRow(description: "CD Case is a ~12.5 cm square on displays that report their physical size") {
+                Picker("HUD Size", selection: $hudSize) {
+                    ForEach(HUDSize.allCases) { Text($0.label).tag($0) }
+                }
+                .onChange(of: hudSize) { onPreview() }
+            }
+
+            SettingsRow(description: "Center of the screen, or the classic spot near the bottom") {
+                Picker("Position", selection: $hudPosition) {
+                    ForEach(HUDPosition.allCases) { Text($0.label).tag($0) }
+                }
+                .onChange(of: hudPosition) { onPreview() }
+            }
+
+            SettingsRow(description: "How opaque the HUD is drawn") {
+                Slider(value: $hudOpacity, in: 0.3 ... 1.0) { Text("Opacity") }
+                    .onChange(of: hudOpacity) { onPreview() }
+            }
+
+            SettingsRow(description: String(format: "Hide after %.1f seconds", hudTimeout)) {
+                Slider(value: $hudTimeout, in: 0.5 ... 4.0, step: 0.1) { Text("Duration") }
+            }
+
+            HStack {
+                Spacer()
+                Button("Preview HUD", action: onPreview)
+            }
+        }
+    }
+}
+
+// MARK: - MenuBarSection
+
+private struct MenuBarSection: View {
+    @AppStorage(MenuBarStyle.preferenceKey) private var menuBarStyle: MenuBarStyle = .iconAndPercent
+
+    var body: some View {
+        Section("Menu Bar") {
+            SettingsRow(description: "Muted always shows a red MUTED badge. Option-click the item to toggle mute.") {
+                Picker("Menu Bar Item", selection: $menuBarStyle) {
+                    ForEach(MenuBarStyle.allCases) { Text($0.label).tag($0) }
                 }
             }
         }

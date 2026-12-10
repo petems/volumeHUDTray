@@ -26,8 +26,8 @@ enum HUDStyle: String {
         HUDStyle(rawValue: UserDefaults.standard.string(forKey: preferenceKey) ?? "") ?? .modern
     }
 
-    var windowPadding: CGFloat { self == .modern ? 24 : 0 }
-    var windowSize: CGFloat { 200 + windowPadding * 2 }
+    func windowPadding(scale: CGFloat = 1) -> CGFloat { self == .modern ? 24 * scale : 0 }
+    func windowSize(scale: CGFloat = 1) -> CGFloat { HUDSizing.baseSide * scale + windowPadding(scale: scale) * 2 }
 }
 
 // MARK: - HUDView

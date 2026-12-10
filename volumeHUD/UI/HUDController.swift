@@ -22,6 +22,9 @@ class HUDController: ObservableObject {
     private let presentation: HUDPresentation = .init()
     private let animationDriver: HUDAnimationDriver = .init()
     private var lastShownStyle: HUDStyle?
+    private var lastShownScale: CGFloat?
+    private var lastShownOpacity: Double?
+    private var currentScale: CGFloat = 1
     private var presentationGeneration = 0
     private var isHiding = false
     private var hideTimer: Timer?
@@ -128,8 +131,38 @@ class HUDController: ObservableObject {
         guard let window = hudWindow else { return }
 
         let style = HUDStyle.current
-        let windowSize = NSSize(width: style.windowSize, height: style.windowSize)
+        let targetScreen = selectTargetScreen(for: hudType)
+        let side = style.windowSize(scale: currentScale)
+        let windowSize = NSSize(width: side, height: side)
 
+        // Use full screen frame to ignore Dock positioning
+        let screenFrame = targetScreen.frame
+
+        let originY: CGFloat = switch HUDPosition.current {
+        case .center:
+            // Center the visible HUD within the area below the menu bar.
+            targetScreen.visibleFrame.midY - windowSize.height / 2
+        case .bottom:
+            // Upstream behavior: keep the visible HUD 140 points from the bottom, excluding padding.
+            screenFrame.origin.y + 140 - style.windowPadding(scale: currentScale)
+        }
+
+        let newWindowRect = NSRect(
+            x: screenFrame.origin.x + (screenFrame.width - windowSize.width) / 2,
+            y: originY,
+            width: windowSize.width,
+            height: windowSize.height,
+        )
+
+        // Update the window frame
+        window.setFrame(newWindowRect, display: true)
+
+        logger.debug("Updated HUD window position to: \(newWindowRect)")
+    }
+
+    /// Chooses the screen the HUD should appear on for the given HUD type.
+    @MainActor
+    private func selectTargetScreen(for hudType: HUDType? = nil) -> NSScreen {
         // Brightness HUD always shows on built-in display (since that's what it controls). Volume
         // HUD respects user preference for display location.
         let targetScreen: NSScreen
@@ -209,21 +242,7 @@ class HUDController: ObservableObject {
         let selectedDisplayIDText = selectedDisplayID.map { String($0) } ?? "unknown"
         logger.debug("HUD screen selection: \(selectionReason), displayID=\(selectedDisplayIDText), frame=\(targetScreen.frame)")
 
-        // Use full screen frame to ignore Dock positioning
-        let screenFrame = targetScreen.frame
-
-        // Keep the visible HUD 140 points from the bottom, excluding any window padding.
-        let newWindowRect = NSRect(
-            x: screenFrame.origin.x + (screenFrame.width - windowSize.width) / 2,
-            y: screenFrame.origin.y + 140 - style.windowPadding,
-            width: windowSize.width,
-            height: windowSize.height,
-        )
-
-        // Update the window frame
-        window.setFrame(newWindowRect, display: true)
-
-        logger.debug("Updated HUD window position to: \(newWindowRect)")
+        return targetScreen
     }
 
     /// Returns the NSScreen that currently contains the mouse cursor
@@ -271,6 +290,10 @@ class HUDController: ObservableObject {
         presentationGeneration += 1
         let generation = presentationGeneration
         let style = HUDStyle.current
+        let scale = HUDSizing.scale(for: selectTargetScreen(for: hudType))
+        let opacity = HUDSizing.opacity
+        let appearanceChanged = scale != lastShownScale || opacity != lastShownOpacity
+        currentScale = scale
 
         // Modern needs a different native window class; never change Classic's window appearance to
         // accommodate glass.
@@ -305,6 +328,7 @@ class HUDController: ObservableObject {
                 !isHiding,
                 !shouldUpdateContent,
                 lastShownStyle == style,
+                !appearanceChanged,
                 style != .modern || presentation.isPresented
             {
                 scheduleHideTimer()
@@ -333,6 +357,8 @@ class HUDController: ObservableObject {
                 isMuted: isMuted,
                 style: style,
                 presentation: presentation,
+                scale: scale,
+                opacity: opacity,
             )
             // Keep Modern's glass container alive across repeated keypresses. Classic retains its
             // original fresh-hosting-view behavior.
@@ -343,7 +369,8 @@ class HUDController: ObservableObject {
             } else {
                 newHostingView = NSHostingView(rootView: content)
             }
-            newHostingView.frame = NSRect(x: 0, y: 0, width: style.windowSize, height: style.windowSize)
+            let side = style.windowSize(scale: scale)
+            newHostingView.frame = NSRect(x: 0, y: 0, width: side, height: side)
 
             // Preserve Classic's backing configuration; let SwiftUI own Modern's glass rendering
             // layers without imposing a custom backing layer.
@@ -368,6 +395,8 @@ class HUDController: ObservableObject {
             window.orderFront(nil)
             isShowing = true
             lastShownStyle = style
+            lastShownScale = scale
+            lastShownOpacity = opacity
 
             if style == .modern, needsEntrance || wasHiding || !presentation.isPresented {
                 newHostingView.layoutSubtreeIfNeeded()
@@ -396,7 +425,7 @@ class HUDController: ObservableObject {
     private func scheduleHideTimer() {
         hideTimer?.invalidate()
         let generation = presentationGeneration
-        hideTimer = Timer.scheduledTimer(withTimeInterval: 1.1, repeats: false) { [weak self] _ in
+        hideTimer = Timer.scheduledTimer(withTimeInterval: HUDSizing.timeout, repeats: false) { [weak self] _ in
             Task { @MainActor [weak self] in
                 guard let self, presentationGeneration == generation else { return }
                 hideHUD()

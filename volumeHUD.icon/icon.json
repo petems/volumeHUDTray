@@ -10,6 +10,30 @@
       "blur-material" : null,
       "layers" : [
         {
+          "fill" : {
+            "solid" : "gray:0.25000,1.00000"
+          },
+          "glass" : false,
+          "image-name" : "PS.png",
+          "name" : "PS",
+          "opacity-specializations" : [
+            {
+              "value" : 0.85
+            },
+            {
+              "appearance" : "dark",
+              "value" : 0.8
+            }
+          ],
+          "position" : {
+            "scale" : 0.18,
+            "translation-in-points" : [
+              -196,
+              -92
+            ]
+          }
+        },
+        {
           "fill" : "automatic",
           "glass" : true,
           "image-name" : "Speaker.png",
