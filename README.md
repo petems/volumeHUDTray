@@ -14,15 +14,18 @@ There are no releases or Homebrew cask for volumeHUD-PS. Build it from source:
 ```bash
 xcodebuild -project volumeHUD.xcodeproj -scheme volumeHUD -configuration Release \
   -derivedDataPath build/DerivedData build
-open build/DerivedData/Build/Products/Release/volumeHUD-PS.app
+ditto build/DerivedData/Build/Products/Release/VolumeHUD-PS.app /Applications/VolumeHUD-PS.app
+open /Applications/VolumeHUD-PS.app
 ```
+
+The bundle and executable are named `VolumeHUD-PS` (capital V) on purpose. Upstream volumeHUD refuses to start if `pgrep -f volumeHUD` (case-sensitive, matched against the full command line) finds a process in another bundle, so the fork avoids that string in its process path. For the same reason, run it from `/Applications` rather than from inside a checkout folder named `volumeHUD-PS` if you also run upstream.
 
 Release is signed with a Developer ID identity, so the Accessibility grant survives rebuilds. Debug builds are ad-hoc signed (no Apple Development identity is needed), which means macOS may ask you to re-grant Accessibility after a Debug rebuild.
 
 The bundle IDs are `com.petems.volumehud-ps` (Release) and `com.petems.volumehud-ps.debug` (Debug). To reset the fork's permissions, substitute those for upstream's ID in the commands below:
 
 ```bash
-pkill -f volumeHUD-PS
+pkill -f VolumeHUD-PS
 tccutil reset Accessibility com.petems.volumehud-ps
 tccutil reset ListenEvent com.petems.volumehud-ps
 ```
