@@ -49,6 +49,8 @@ final class StatusItemController: NSObject, NSMenuDelegate {
     private var cancellables: Set<AnyCancellable> = []
     private weak var slider: NSSlider?
     private weak var muteItem: NSMenuItem?
+    /// The output the open menu's slider adjusts, fixed when the menu is built.
+    private var sliderDevice: AudioDeviceID?
 
     init(
         volumeMonitor: VolumeMonitor,
@@ -92,9 +94,14 @@ final class StatusItemController: NSObject, NSMenuDelegate {
 
         let item = ensureStatusItem()
         guard let button = item.button else { return }
-        let percent = Int((volume * 100).rounded())
         let device = AudioOutput.defaultOutputDevice()
-        let fixedVolume = !AudioOutput.hasVolumeControl(device)
+        // VolumeMonitor's value is quantized to HUD steps and kept from the previous device when a
+        // read fails, so it is only a change trigger here. Read the real level from the current
+        // device; an unreadable level shows as "—" rather than a stale number.
+        let deviceVolume = AudioOutput.volume(device)
+        let volume = deviceVolume ?? 0
+        let percent = Int((volume * 100).rounded())
+        let fixedVolume = !AudioOutput.hasVolumeControl(device) || deviceVolume == nil
         let canMute = AudioOutput.hasMuteControl(device)
         // VolumeMonitor keeps the previous device's mute flag when the new device has no mute
         // property, so its `muted` is only a change trigger. Ask the current device directly; an
@@ -233,9 +240,11 @@ final class StatusItemController: NSObject, NSMenuDelegate {
 
         let sliderItem = NSMenuItem()
         let container = NSView(frame: NSRect(x: 0, y: 0, width: 240, height: 30))
-        let slider = NSSlider(value: Double(volumeMonitor.currentVolume), minValue: 0, maxValue: 1, target: self, action: #selector(sliderChanged(_:)))
+        let device = AudioOutput.defaultOutputDevice()
+        sliderDevice = device
+        let slider = NSSlider(value: Double(AudioOutput.volume(device) ?? 0), minValue: 0, maxValue: 1, target: self, action: #selector(sliderChanged(_:)))
         slider.isContinuous = true
-        slider.isEnabled = AudioOutput.hasVolumeControl()
+        slider.isEnabled = AudioOutput.hasVolumeControl(device) && AudioOutput.volume(device) != nil
         slider.frame = NSRect(x: 18, y: 4, width: 204, height: 22)
         container.addSubview(slider)
         sliderItem.view = container
@@ -285,10 +294,17 @@ final class StatusItemController: NSObject, NSMenuDelegate {
     func menuDidClose(_: NSMenu) {
         slider = nil
         muteItem = nil
+        sliderDevice = nil
     }
 
     @objc private func sliderChanged(_ sender: NSSlider) {
-        AudioOutput.setVolume(Float(sender.doubleValue))
+        // Only adjust the output the menu was opened for. If macOS switches outputs mid-drag, stop
+        // rather than applying (and unmuting) the new device at the slider's level.
+        guard let device = sliderDevice, device == AudioOutput.defaultOutputDevice() else {
+            sender.isEnabled = false
+            return
+        }
+        AudioOutput.setVolume(Float(sender.doubleValue), on: device)
     }
 
     @objc private func toggleMute() {

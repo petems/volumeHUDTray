@@ -71,7 +71,8 @@ struct SettingsView: View {
 
     private func checkForUpdates(showResult: Bool = true) async {
         #if !SANDBOX
-            guard !isCheckingForUpdates else { return }
+            // No release repo configured: there is nothing to check, so don't report "up to date".
+            guard UpdateChecker.isEnabled, !isCheckingForUpdates else { return }
             isCheckingForUpdates = true
             defer { isCheckingForUpdates = false }
             do {
@@ -228,15 +229,17 @@ private struct SettingsFooter: View {
             Divider()
             HStack {
                 #if !SANDBOX
-                    if isUpdateAvailable {
-                        Button("Update Available") {
-                            openURL(URL(string: "https://github.com/dannystewart/volumeHUD/releases/latest")!)
+                    if let releaseURL = UpdateChecker.latestReleaseURL {
+                        if isUpdateAvailable {
+                            Button("Update Available") {
+                                openURL(releaseURL)
+                            }
+                            .buttonStyle(.borderedProminent)
+                            .tint(.green)
+                        } else {
+                            Button("Check for Updates", action: onCheckForUpdates)
+                                .disabled(isCheckingForUpdates)
                         }
-                        .buttonStyle(.borderedProminent)
-                        .tint(.green)
-                    } else {
-                        Button("Check for Updates", action: onCheckForUpdates)
-                            .disabled(isCheckingForUpdates)
                     }
                 #endif // !SANDBOX
                 Spacer()

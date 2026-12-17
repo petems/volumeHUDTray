@@ -30,16 +30,20 @@ enum AudioOutput {
         return status == noErr && deviceID != kAudioObjectUnknown ? deviceID : nil
     }
 
+    /// Changes the playback output only. The alert-sound output is a separate user setting, so
+    /// it's left alone.
     static func setDefaultOutputDevice(_ deviceID: AudioDeviceID) {
         var newID = deviceID
-        let size = UInt32(MemoryLayout<AudioDeviceID>.size)
-        for selector in [kAudioHardwarePropertyDefaultOutputDevice, kAudioHardwarePropertyDefaultSystemOutputDevice] {
-            var address = AudioObjectPropertyAddress(
-                mSelector: selector,
-                mScope: kAudioObjectPropertyScopeGlobal,
-                mElement: kAudioObjectPropertyElementMain,
-            )
-            AudioObjectSetPropertyData(AudioObjectID(kAudioObjectSystemObject), &address, 0, nil, size, &newID)
+        var address = AudioObjectPropertyAddress(
+            mSelector: kAudioHardwarePropertyDefaultOutputDevice,
+            mScope: kAudioObjectPropertyScopeGlobal,
+            mElement: kAudioObjectPropertyElementMain,
+        )
+        let status = AudioObjectSetPropertyData(
+            AudioObjectID(kAudioObjectSystemObject), &address, 0, nil, UInt32(MemoryLayout<AudioDeviceID>.size), &newID,
+        )
+        if status != noErr {
+            Logger().error("Setting default output to device \(deviceID) failed with OSStatus \(status)")
         }
     }
 

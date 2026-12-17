@@ -115,6 +115,15 @@ class HUDController: ObservableObject {
     private func handleDisplayConfigurationChange() {
         logger.debug("Display configuration changed, updating HUD position.")
 
+        // A visible HUD was laid out for the old screen's scale. Resizing only the frame would
+        // leave its content at the old size, so hide it; the next show lays it out afresh.
+        if let window = hudWindow, window.isVisible,
+           HUDSizing.scale(for: selectTargetScreen(for: lastShownHUDType)) != currentScale
+        {
+            hideHUD()
+            return
+        }
+
         // If the HUD window exists, update its position
         if hudWindow != nil {
             updateWindowPosition(for: lastShownHUDType)
@@ -144,7 +153,12 @@ class HUDController: ObservableObject {
             targetScreen.visibleFrame.midY - windowSize.height / 2
         case .bottom:
             // Upstream behavior: keep the visible HUD 140 points from the bottom, excluding padding.
-            screenFrame.origin.y + 140 - style.windowPadding(scale: currentScale)
+            // Large sizes on short displays would push the top past the menu bar, so lower the HUD
+            // just enough to keep its visible square inside the usable area.
+            min(
+                screenFrame.origin.y + 140 - style.windowPadding(scale: currentScale),
+                targetScreen.visibleFrame.maxY - windowSize.height + style.windowPadding(scale: currentScale),
+            )
         }
 
         let newWindowRect = NSRect(
@@ -331,6 +345,9 @@ class HUDController: ObservableObject {
                 !appearanceChanged,
                 style != .modern || presentation.isPresented
             {
+                // Placement can change without the content changing (a Position preview, or a
+                // different target display at the same scale), so re-apply the frame here too.
+                updateWindowPosition(for: hudType)
                 scheduleHideTimer()
                 return
             }

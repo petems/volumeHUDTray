@@ -106,7 +106,8 @@ enum HUDSizing {
     }
 
     /// Converts a physical length to points using the display's reported physical size. Returns nil
-    /// when the display doesn't report a size (some external monitors and projectors report 0mm).
+    /// when the display doesn't report a size: some external monitors and projectors report 0mm,
+    /// and displays without EDID get a size estimated from their bounds at 72 DPI instead.
     static func physicalSide(millimetres: CGFloat, on screen: NSScreen) -> CGFloat? {
         guard
             let number = screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber
@@ -114,6 +115,16 @@ enum HUDSizing {
         let displayID = CGDirectDisplayID(number.uint32Value)
         let physical = CGDisplayScreenSize(displayID)
         guard physical.height > 1, physical.width > 1 else { return nil }
+        // Without EDID, Core Graphics estimates the size from CGDisplayBounds at 2.835 px/mm
+        // (72 DPI). No real display is that coarse, so a match means "unknown".
+        let bounds = CGDisplayBounds(displayID)
+        let estimatedPixelsPerMillimetre: CGFloat = 2.835
+        if
+            abs(physical.width - bounds.width / estimatedPixelsPerMillimetre) < 1,
+            abs(physical.height - bounds.height / estimatedPixelsPerMillimetre) < 1
+        {
+            return nil
+        }
         let pointsPerMillimetre = screen.frame.height / physical.height
         return millimetres * pointsPerMillimetre
     }
