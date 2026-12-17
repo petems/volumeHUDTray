@@ -200,6 +200,11 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         if let statusItem { return statusItem }
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         item.autosaveName = "volumeHUD-PS"
+        // Menu bar managers (Thaw, Ice, Bartender) key saved positions on the item's AX identity,
+        // preferring AXIdentifier over AXDescription/AXTitle. Both of those carry the live volume
+        // here, so without a fixed identifier every volume change looks like a brand-new item and
+        // gets dropped into the manager's "new items" section (hidden by default in Thaw).
+        item.button?.setAccessibilityIdentifier("volumeHUD-PS.volume")
         item.button?.target = self
         item.button?.action = #selector(statusItemClicked(_:))
         item.button?.sendAction(on: [.leftMouseUp, .rightMouseUp])
