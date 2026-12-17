@@ -34,6 +34,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, @preconcurrency UNUserNotifi
     let logger: Logger = .init()
 
     private var settingsWindowController: SettingsWindowController?
+    private var statusItemController: StatusItemController?
 
     #if !SANDBOX
         /// Check to see if brightness is enabled
@@ -71,6 +72,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, @preconcurrency UNUserNotifi
             SettingsView(
                 loginItemManager: loginItemManager,
                 onStyleChange: { [weak self] in self?.hudController?.refreshStyle() },
+                onPreview: { [weak self] in self?.showHUDPreview() },
                 onBrightnessChange: { [weak self] in
                     #if !SANDBOX
                         self?.startBrightnessMonitoringIfEnabled()
@@ -129,7 +131,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, @preconcurrency UNUserNotifi
                 // Only show startup notification if launched manually
                 if isManualLaunch() {
                     Task { @MainActor in
-                        self.postUserNotification(title: "volumeHUD started!", body: nil)
+                        self.postUserNotification(title: "volumeHUD-PS started!", body: nil)
                     }
                 } else {
                     logger.info("Skipping startup notification due to automatic launch.")
@@ -152,6 +154,21 @@ class AppDelegate: NSObject, NSApplicationDelegate, @preconcurrency UNUserNotifi
 
         // Start monitoring display configuration changes
         hudController.startDisplayChangeMonitoring()
+
+        // Menu bar volume indicator
+        statusItemController = StatusItemController(
+            volumeMonitor: volumeMonitor,
+            onPreview: { [weak self] in self?.showHUDPreview() },
+            onOpenSettings: { [weak self] in self?.settingsWindowController?.open() },
+            onQuit: { [weak self] in self?.gracefulTerminate() },
+        )
+        statusItemController?.refresh()
+    }
+
+    /// Shows the volume HUD at the current level, for trying out size and position settings.
+    func showHUDPreview() {
+        guard let volumeMonitor, let hudController else { return }
+        hudController.showVolumeHUD(volume: volumeMonitor.currentVolume, isMuted: volumeMonitor.isMuted)
     }
 
     /// If we get a new "open" event, show Settings.

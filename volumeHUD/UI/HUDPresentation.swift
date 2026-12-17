@@ -27,15 +27,24 @@ struct HUDPresentationView: View {
     let isMuted: Bool
     let style: HUDStyle
     let presentation: HUDPresentation
+    var scale: CGFloat = 1
+    var opacity: Double = 1
 
     var body: some View {
+        content
+            .environment(\.hudScale, scale)
+            .opacity(opacity)
+    }
+
+    @ViewBuilder
+    private var content: some View {
         if style == .modern {
             GlassEffectContainer {
                 ModernHUDView(hudType: hudType, value: value, isMuted: isMuted)
                     // Keep glass alive and blur only the foreground. Explicit presentation values
                     // replace materialization's fixed scale.
-                    .blur(radius: reduceMotion ? 0 : presentation.blurRadius)
-                    .glassEffect(.regular, in: RoundedRectangle(cornerRadius: ModernHUDMetrics.cornerRadius, style: .continuous))
+                    .blur(radius: reduceMotion ? 0 : presentation.blurRadius * scale)
+                    .glassEffect(.regular, in: RoundedRectangle(cornerRadius: ModernHUDMetrics.cornerRadius * scale, style: .continuous))
                     .glassEffectTransition(.identity)
             }
             .fixedSize()
@@ -43,7 +52,7 @@ struct HUDPresentationView: View {
             // must share the same center and coordinate space.
             .scaleEffect(reduceMotion ? 1 : presentation.scale, anchor: .center)
             .environment(\.appearsActive, true)
-            .padding(style.windowPadding)
+            .padding(style.windowPadding(scale: scale))
         } else {
             HUDView(hudType: hudType, value: value, isMuted: isMuted, style: style)
         }

@@ -49,6 +49,7 @@ final class ModernHUDPanel: NSPanel {
 struct ModernHUDView: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.colorSchemeContrast) private var colorSchemeContrast
+    @Environment(\.hudScale) private var scale
 
     let hudType: HUDType
     let value: Float
@@ -79,16 +80,16 @@ struct ModernHUDView: View {
 
     var body: some View {
         ZStack(alignment: .topLeading) {
-            HUDIconView(hudType: hudType, value: value, isMuted: isMuted, muteVerticalOffset: ModernHUDMetrics.muteIconVerticalOffset)
-                .font(.system(size: hudType == .volume ? ModernHUDMetrics.volumeIconFontSize : ModernHUDMetrics.brightnessIconFontSize, weight: .regular))
+            HUDIconView(hudType: hudType, value: value, isMuted: isMuted, muteVerticalOffset: ModernHUDMetrics.muteIconVerticalOffset * scale)
+                .font(.system(size: (hudType == .volume ? ModernHUDMetrics.volumeIconFontSize : ModernHUDMetrics.brightnessIconFontSize) * scale, weight: .regular))
                 .foregroundStyle(foregroundColor)
-                .frame(width: ModernHUDMetrics.iconWidth, height: ModernHUDMetrics.iconHeight)
-                .position(x: ModernHUDMetrics.size / 2, y: ModernHUDMetrics.iconCenterY)
+                .frame(width: ModernHUDMetrics.iconWidth * scale, height: ModernHUDMetrics.iconHeight * scale)
+                .position(x: ModernHUDMetrics.size * scale / 2, y: ModernHUDMetrics.iconCenterY * scale)
 
             ModernHUDValueBars(value: value, isMuted: hudType == .volume && isMuted, foregroundColor: foregroundColor)
-                .position(x: ModernHUDMetrics.size / 2, y: ModernHUDMetrics.barsCenterY)
+                .position(x: ModernHUDMetrics.size * scale / 2, y: ModernHUDMetrics.barsCenterY * scale)
         }
-        .frame(width: ModernHUDMetrics.size, height: ModernHUDMetrics.size)
+        .frame(width: ModernHUDMetrics.size * scale, height: ModernHUDMetrics.size * scale)
         .opacity(0.72)
         .environment(\.appearsActive, true)
     }
@@ -101,8 +102,11 @@ private struct ModernHUDValueBars: View {
     let isMuted: Bool
     let foregroundColor: Color
 
+    @Environment(\.hudScale) private var scale
+
     var body: some View {
-        HStack(spacing: 2) {
+        let segment = 7.5 * scale
+        HStack(spacing: 2 * scale) {
             ForEach(0 ..< 16, id: \.self) { index in
                 let fraction = isMuted ? 0 : (min(max(value * 16 - Float(index), 0), 1) * 4).rounded() / 4
                 // Partition the segment instead of painting translucent fill over a dim track,
@@ -110,12 +114,12 @@ private struct ModernHUDValueBars: View {
                 HStack(spacing: 0) {
                     Rectangle()
                         .fill(foregroundColor)
-                        .frame(width: 7.5 * CGFloat(fraction))
+                        .frame(width: segment * CGFloat(fraction))
                     Rectangle()
                         .fill(foregroundColor.opacity(0.25))
-                        .frame(width: 7.5 * CGFloat(1 - fraction))
+                        .frame(width: segment * CGFloat(1 - fraction))
                 }
-                .frame(width: 7.5, height: 7.5)
+                .frame(width: segment, height: segment)
             }
         }
         .fixedSize()

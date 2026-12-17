@@ -1,3 +1,39 @@
+# volumeHUD-PS
+
+A personal fork of [dannystewart/volumeHUD](https://github.com/dannystewart/volumeHUD) (MIT License, © Danny Stewart). Full credit to the original. It adds:
+
+- **A huge, centered HUD.** Sizes: Classic (200pt), Large (35% of the screen), **CD Case** (default: a real ~12.5 cm square on displays that report their physical size, otherwise 55% of the screen), and Massive (80%). Every measurement is scaled from the 200pt design, so it stays sharp. Position, opacity and duration are adjustable in Settings.
+- **A menu bar volume indicator.** Shows the speaker icon and a percentage. Mute shows a red **MUTED** badge. Clicking opens a volume slider, a mute toggle, an output device picker, a HUD preview and Settings. Option-click toggles mute.
+
+See [docs/PLAN.md](docs/PLAN.md) for the design notes.
+
+## Building this fork
+
+There are no releases or Homebrew cask for volumeHUD-PS. Build it from source:
+
+```bash
+xcodebuild -project volumeHUD.xcodeproj -scheme volumeHUD -configuration Release \
+  -derivedDataPath build/DerivedData build
+ditto build/DerivedData/Build/Products/Release/VolumeHUD-PS.app /Applications/VolumeHUD-PS.app
+open /Applications/VolumeHUD-PS.app
+```
+
+The bundle and executable are named `VolumeHUD-PS` (capital V) on purpose. Upstream volumeHUD refuses to start if `pgrep -f volumeHUD` (case-sensitive, matched against the full command line) finds a process in another bundle, so the fork avoids that string in its process path. For the same reason, run it from `/Applications` rather than from inside a checkout folder named `volumeHUD-PS` if you also run upstream.
+
+Release is signed with a Developer ID identity, so the Accessibility grant survives rebuilds. Debug builds are ad-hoc signed (no Apple Development identity is needed), which means macOS may ask you to re-grant Accessibility after a Debug rebuild.
+
+The bundle IDs are `com.petems.volumehud-ps` (Release) and `com.petems.volumehud-ps.debug` (Debug). To reset the fork's permissions, substitute those for upstream's ID in the commands below:
+
+```bash
+pkill -f VolumeHUD-PS
+tccutil reset Accessibility com.petems.volumehud-ps
+tccutil reset ListenEvent com.petems.volumehud-ps
+```
+
+Upstream's README follows for reference. Its Homebrew and release instructions install upstream volumeHUD, not this fork.
+
+---
+
 # volumeHUD
 
 A simple macOS app that brings back the classic volume and brightness HUDs.

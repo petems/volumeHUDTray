@@ -43,3 +43,7 @@ buildServer.json
 docs/
 releases/
 scripts/
+
+# volumeHUD-PS: keep the fork plan
+!docs/
+!docs/PLAN.md

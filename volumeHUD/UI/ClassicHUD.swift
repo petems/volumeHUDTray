@@ -12,47 +12,49 @@ struct ClassicHUDView: View {
     let value: Float
     let isMuted: Bool
 
-    private let hudSize: CGFloat = 200
-    private let iconSize: CGFloat = 80
+    @Environment(\.hudScale) private var scale
+
+    private var hudSize: CGFloat { 200 * scale }
+    private var iconSize: CGFloat { 80 * scale }
 
     var body: some View {
         VStack(spacing: 0) {
             VStack { // Icon section
                 Spacer()
-                    .frame(height: 56)
+                    .frame(height: 56 * scale)
                 HUDIconView(hudType: hudType, value: value, isMuted: isMuted)
                     .font(.system(size: iconSize, weight: .medium))
                     .foregroundStyle(.primary.opacity(0.7))
                 Spacer()
             }
-            .frame(height: 100)
+            .frame(height: 100 * scale)
 
             VStack { // Value bar section
                 Spacer()
-                    .frame(height: 40)
-                HStack(spacing: 2) {
+                    .frame(height: 40 * scale)
+                HStack(spacing: 2 * scale) {
                     Spacer()
-                        .frame(width: 20)
+                        .frame(width: 20 * scale)
                     ForEach(0 ..< 16, id: \.self) { index in
                         barView(for: index)
                     }
                     Spacer()
-                        .frame(width: 20)
+                        .frame(width: 20 * scale)
                 }
             }
-            .frame(height: 80)
+            .frame(height: 80 * scale)
         }
         .frame(width: hudSize, height: hudSize)
         .background(
-            RoundedRectangle(cornerRadius: 16)
+            RoundedRectangle(cornerRadius: 16 * scale)
                 .fill(.regularMaterial),
         )
     }
 
     @ViewBuilder
     private func barView(for index: Int) -> some View {
-        let barWidth: CGFloat = 7.5
-        let barHeight: CGFloat = 7.5
+        let barWidth: CGFloat = 7.5 * scale
+        let barHeight: CGFloat = 7.5 * scale
 
         if hudType == .volume, isMuted {
             // Show all bars dimmed when muted
