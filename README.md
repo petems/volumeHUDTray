@@ -1,113 +1,143 @@
-# volumeHUD-PS
+# volumeHUDTray
 
-A personal fork of [dannystewart/volumeHUD](https://github.com/dannystewart/volumeHUD) (MIT License, © Danny Stewart). Full credit to the original. It adds:
+[![ci](https://github.com/petems/volumeHUDTray/actions/workflows/ci.yml/badge.svg)](https://github.com/petems/volumeHUDTray/actions/workflows/ci.yml)
+[![release](https://img.shields.io/github/v/release/petems/volumeHUDTray?sort=semver)](https://github.com/petems/volumeHUDTray/releases/latest)
+[![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-- **A huge, centered HUD.** Sizes: Classic (200pt), Large (35% of the screen), **CD Case** (default: a real ~12.5 cm square on displays that report their physical size, otherwise 55% of the screen), and Massive (80%). Every measurement is scaled from the 200pt design, so it stays sharp. Position, opacity and duration are adjustable in Settings.
-- **A menu bar volume indicator.** Shows the speaker icon and a percentage. Mute shows a red **MUTED** badge. Clicking opens a volume slider, a mute toggle, an output device picker, a HUD preview and Settings. Option-click toggles mute.
+A big, centred volume HUD and a menu bar volume indicator for macOS Tahoe and later.
 
-See [docs/PLAN.md](docs/PLAN.md) for the design notes.
+**Website:** <https://petems.github.io/volumeHUDTray/>
 
-## Building this fork
+<p align="center">
+  <img src="site/images/hud-demo.gif" alt="volumeHUDTray: a large volume HUD in the middle of the screen, stepping down and back up" width="720">
+</p>
 
-There are no releases or Homebrew cask for volumeHUD-PS. Build it from source:
+volumeHUDTray is built on [volumeHUD](https://github.com/dannystewart/volumeHUD) by [Danny Stewart](https://github.com/dannystewart). All the hard parts are his: reading the volume through CoreAudio, intercepting the volume keys so Apple's indicator stays hidden, and the HUD designs. This project makes the HUD much bigger and adds a menu bar item. See [Credits](#credits).
+
+## Why this exists
+
+macOS Tahoe swapped the volume HUD people had used for 25 years for a small slider tucked in the top-right corner. Danny's volumeHUD brings the classic HUD back, and it's great. I wanted two more things:
+
+1. **A HUD I can see from across the desk.** Even the classic 200pt square is small on a big monitor. volumeHUDTray defaults to roughly the size of a CD case, centred on the screen.
+2. **The volume and mute state at a glance**, without pressing a key to find out. That's the "Tray" part: a menu bar item showing the level, with a red **MUTED** badge you can't miss.
+
+Danny has said volumeHUD is a personal project and doesn't take PRs or feature requests, which is completely fair. So this is a separate project under its own name, with its own releases and Homebrew cask, and it won't clash with an installed copy of volumeHUD.
+
+## Features
+
+- **Four HUD sizes**, all redrawn at full resolution (not upscaled bitmaps):
+  - **Classic**: 200pt, as in upstream.
+  - **Large**: 35% of the screen's shorter side.
+  - **CD Case** (default): a real ~12.5 cm square on displays that report their physical size, otherwise 55% of the screen.
+  - **Massive**: 80% of the screen.
+- **Position, opacity and duration** settings, with a live preview.
+- **Menu bar indicator**: speaker icon plus percentage, or icon only, percentage only, or hidden. Muted shows a red **MUTED** pill. Fixed-volume outputs (such as HDMI) show `—`.
+- **Menu bar menu**: volume slider, mute toggle, output device picker, HUD preview, Settings and Quit. **Option-click** the icon to toggle mute.
+- Everything upstream volumeHUD does: hides the system HUD, Modern glass and Classic styles, an optional brightness HUD and launch at login.
+
+<p align="center">
+  <img src="site/images/hud-sizes.gif" alt="The HUD cycling through its four sizes: Classic, Large, CD Case and Massive" width="720">
+</p>
+
+## Install
+
+With [Homebrew](https://brew.sh):
 
 ```bash
-xcodebuild -project volumeHUD.xcodeproj -scheme volumeHUD -configuration Release \
-  -derivedDataPath build/DerivedData build
-ditto build/DerivedData/Build/Products/Release/VolumeHUD-PS.app /Applications/VolumeHUD-PS.app
-open /Applications/VolumeHUD-PS.app
+brew install --cask petems/tap/volumehudtray
 ```
 
-The bundle and executable are named `VolumeHUD-PS` (capital V) on purpose. Upstream volumeHUD refuses to start if `pgrep -f volumeHUD` (case-sensitive, matched against the full command line) finds a process in another bundle, so the fork avoids that string in its process path. For the same reason, run it from `/Applications` rather than from inside a checkout folder named `volumeHUD-PS` if you also run upstream.
+Or download the DMG from the [latest release](https://github.com/petems/volumeHUDTray/releases/latest) and drag **VolumeHUDTray.app** to Applications. Releases are signed with a Developer ID and notarized by Apple.
 
-Release is signed with a Developer ID identity, so the Accessibility grant survives rebuilds. Debug builds are ad-hoc signed (no Apple Development identity is needed), which means macOS may ask you to re-grant Accessibility after a Debug rebuild.
+volumeHUDTray needs macOS 26 (Tahoe) or later.
 
-The bundle IDs are `com.petems.volumehud-ps` (Release) and `com.petems.volumehud-ps.debug` (Debug). To reset the fork's permissions, substitute those for upstream's ID in the commands below:
-
-```bash
-pkill -f VolumeHUD-PS
-tccutil reset Accessibility com.petems.volumehud-ps
-tccutil reset ListenEvent com.petems.volumehud-ps
-```
-
-Upstream's README follows for reference. Its Homebrew and release instructions install upstream volumeHUD, not this fork.
-
----
-
-# volumeHUD
-
-A simple macOS app that brings back the classic volume and brightness HUDs.
-
----
-
-**NOTE: volumeHUD is a personal project and I don't accept PRs or feature requests.** I'm very glad it's found an appreciative audience, but I built this for myself and it works the way I want. Issues are disabled because too many people didn't respect that.
-
----
-
-With macOS Tahoe, Apple revamped Control Center and replaced the classic volume and brightness indicators of 25 years with tiny popovers in the corner of the screen, even smaller than notifications. They're hard to see, especially against light backgrounds, and they disappear before I remember where to look. It's bad UI.
-
-So I did what any sane person would do: I picked up Xcode and wrote my first ever Mac app to bring back the classic macOS HUDs we all know and love. They do what any good system indicator should do: they show you your changes and then go away. And get this—you can actually *see them*. A groundbreaking feature post-2025.
-
-volumeHUD also supports brightness on built-in displays (though it is **off by default**—it is *volumeHUD*, after all), and hides the system HUD by intercepting volume and brightness keys and handling the changes itself rather than letting the OS do it.
-
-Version 4.0 features a redesigned glass UI that feels right at home on modern macOS without forgetting its roots as the original volume HUD we're all here for.
-
-## What It Looks Like
-
-<img src="Images/volumeHUD-demo.gif" alt="volumeHUD Demo" height="250"></img>
+To uninstall, run `brew uninstall --cask volumehudtray`. Add `--zap` to remove preferences as well.
 
 ## Usage
 
-Just launch the app. You should see a notification that it started, and you can begin enjoying your new (old) volume HUD right away. If you launch it a second time, you'll get a Settings window, where you can also update or quit the app.
+Launch the app, then use your volume keys. The HUD shows in the middle of the screen, and the menu bar item updates whenever the volume changes, whether that's from the keys, Control Center, AirPods or another app.
 
-## Installation
+- **Click** the menu bar item for the slider, mute, output devices, preview and Settings.
+- **Option-click** it to toggle mute.
+- **Open the app again** while it's running to open Settings, as in upstream. This works even with the menu bar item hidden.
 
-You can download it from the repo, but I strongly recommend installing via Homebrew, as that will handle updates for you. It's my first Swift app, so I don't want you to be left with any lingering bugs.
+### Using a menu bar manager (Thaw, Ice, Bartender)
 
-```bash
-brew install dannystewart/apps/volumehud
-```
-
-You can uninstall with `brew uninstall volumehud`, which should remove all traces of the app, including preferences and login item. No permissions should be left behind either once the app is gone.
+On a busy menu bar, especially on a MacBook with a notch, a new item can land in the hidden section. If you can't see volumeHUDTray, open your menu bar manager and drag it into the visible section. Positions are saved against a fixed identifier, so it should stay there. Known rough edges are tracked in [#4](https://github.com/petems/volumeHUDTray/issues/4).
 
 ## Permissions
 
-I worked hard to ensure the app could function without requiring any permissions. It will request two that are **optional but recommended**.
+Both permissions are optional, but recommended:
 
-- **Notifications** are used only to confirm the app has started (and only when launched manually, not as a login item). Feel free to disable if you find them unnecessary.
-- **Device Control and Data Access** (the artist formerly known as Accessibility) is needed for full functionality. The app will work without it, but you lose some features:
-  - The system HUD will still appear alongside volumeHUD.
-  - The HUD won't appear if you go below 0% or above 100% since it can't use key presses to determine if levels should have changed.
-  - Brightness checks may be less reliable since key timing can't be used to check whether a change is user-initiated.
-
-Note that as of Apple's obnoxious changes in macOS 27.3, volumeHUD will be listed in their new menu bar hall of shame for "accessing keyboard and mouse." As of now, there is nothing I can do about that, but I will implement a solution when one exists. If it bothers you, feel free to revoke its permissions and accept the reduced functionality.
+- **Device Control and Data Access** (formerly Accessibility) lets volumeHUDTray intercept the volume keys and hide Apple's HUD. Without it, the system HUD shows as well, and the HUD can't appear at 0% or 100% when a key press doesn't change the level.
+- **Notifications** are used only to confirm the app started after a manual launch.
 
 ## Troubleshooting
 
-If you're experiencing inconsistent behavior, the most likely cause is lack of Device Control and Data Access permissions, and the first thing I would recommend is a full reset. The most thorough way to do this is to uninstall and reinstall:
-
-1. Completely quit volumeHUD by opening it a second time and clicking **Quit volumeHUD** or by running `pkill -f volumeHUD`
-2. Open **System Settings** → **Privacy & Security** → **Device Control and Data Access**.
-3. Find **volumeHUD** in the list, select it, and click the minus (-) button at the bottom. Make sure it's removed from the list.
-4. Assuming you installed with Homebrew, run `brew uninstall volumehud` to remove the login item, the app, and any remaining files.
-5. Run `brew install dannystewart/apps/volumehud` to reinstall.
-6. Reopen **volumeHUD.app**. You should be prompted with "this application has been downloaded from the internet" first, followed by a request for Device Control and Data Access permissions.
-7. Open **System Settings** like it says to do, make sure **volumeHUD** is in the list now, and toggle it on. If it says you'll need to quit and reopen, do that and try again.
-
-Alternatively, you can do the same reset from the command line:
+Most odd behaviour comes from a stale permission grant. To reset:
 
 ```bash
-pkill -f volumeHUD
-tccutil reset Accessibility com.dannystewart.volumehud
-tccutil reset ListenEvent com.dannystewart.volumehud
-brew uninstall volumehud
-brew install dannystewart/apps/volumehud
+pkill -x VolumeHUDTray
+tccutil reset Accessibility com.petems.volumehudtray
+tccutil reset ListenEvent com.petems.volumehudtray
+open -a VolumeHUDTray
 ```
 
-Then run the app again, grant the requested permissions, and triple-check everything in **System Settings**.
+Then grant **Device Control and Data Access** again in **System Settings → Privacy & Security**. If macOS says the app needs to restart, quit and reopen it.
+
+## Roadmap
+
+Planned work is tracked under the [`roadmap`](https://github.com/petems/volumeHUDTray/issues?q=is%3Aissue+is%3Aopen+label%3Aroadmap) label:
+
+- [#3](https://github.com/petems/volumeHUDTray/issues/3) Show the HUD on every display at once
+- [#4](https://github.com/petems/volumeHUDTray/issues/4) Menu bar item gets hidden or moved by Thaw, Ice and Bartender
+- [#5](https://github.com/petems/volumeHUDTray/issues/5) Merge upstream volumeHUD 4.1.0
+- [#6](https://github.com/petems/volumeHUDTray/issues/6) Scroll on the menu bar item to change the volume
+- [#7](https://github.com/petems/volumeHUDTray/issues/7) Show microphone mute state in the menu bar
+
+Ideas and bug reports are welcome in [issues](https://github.com/petems/volumeHUDTray/issues).
+
+## Alternatives
+
+If volumeHUDTray isn't quite what you want, one of these might be:
+
+| App | What it does | Price |
+| --- | --- | --- |
+| [volumeHUD](https://github.com/dannystewart/volumeHUD) | The original. Classic-sized volume and brightness HUDs, and hides the system one. | Free, MIT |
+| [VolumeGrid](https://github.com/euxx/volume-grid) | Brings back the classic 16-tile HUD. | Free |
+| [Pre-Tahoe UI](https://github.com/SeungjH/pre-tahoe-ui) | Classic centred volume and brightness indicators. | Free |
+| [SlimHUD](https://github.com/AlexPerathoner/SlimHUD) | Slim bars on the edge of the screen for volume, brightness and keyboard backlight. | Free, GPL-3.0 |
+| [Hudlum](https://manytricks.com/hudlum/) | A customisable volume indicator. It appears alongside the system one rather than replacing it. | Paid |
+| [Notchy](https://notchy.dev/mac-volume-hud/) | Volume and brightness HUD in the notch. | Paid |
+| [MonitorControl](https://github.com/MonitorControl/MonitorControl) | Brightness and volume control for external displays, with the native OSD. | Free |
+
+## Building from source
+
+You need Xcode 26 or later.
+
+```bash
+make debug     # ad-hoc signed Debug build, no Apple identity needed
+make build     # Release build, signed with a "Developer ID Application" identity
+make install   # build Release and copy it to /Applications
+make help      # everything else
+```
+
+A few things that aren't obvious:
+
+- The bundle and executable are named `VolumeHUDTray` with a capital V on purpose. Upstream volumeHUD refuses to start if `pgrep -f volumeHUD` (case-sensitive) finds a process from another bundle, so this app keeps that string out of its process path. For the same reason, if you also run upstream, don't run this app from inside a folder whose name contains `volumeHUD`.
+- Release builds are signed with a Developer ID, so the Accessibility grant survives rebuilds. Debug builds are ad-hoc signed, and macOS may ask you to grant it again after each one.
+- Bundle IDs are `com.petems.volumehudtray` (Release) and `com.petems.volumehudtray.debug` (Debug).
+
+### Releasing
+
+Push a `vX.Y.Z` tag. The [release workflow](.github/workflows/release.yml) builds a universal app, signs and notarizes it, publishes the DMG to GitHub Releases, and updates the cask in [petems/homebrew-tap](https://github.com/petems/homebrew-tap). To build the same DMG locally, run `make release VERSION=X.Y.Z` (see [`scripts/release.sh`](scripts/release.sh) for the notarization options).
+
+## Credits
+
+volumeHUDTray is a fork of [volumeHUD](https://github.com/dannystewart/volumeHUD) by [Danny Stewart](https://github.com/dannystewart), used under the MIT License. The volume monitoring, key interception, HUD designs and most of the code are his. If you like this app, consider [buying Danny a coffee](https://www.buymeacoffee.com/dannystewart).
+
+Changes in this fork are by [Peter Souter](https://github.com/petems). Both copyright notices are in [LICENSE](LICENSE), and per-file headers are kept.
 
 ## License
 
-This project is open source under the [MIT License](./LICENSE). You're free to do what you want with it, but credit would be appreciated.
-
-<a href="https://www.buymeacoffee.com/dannystewart" target="_blank"><img src="https://cdn.buymeacoffee.com/buttons/default-blue.png" alt="Buy Me A Coffee" height="41" width="174"></a>
+[MIT](LICENSE)
