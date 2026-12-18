@@ -6,6 +6,26 @@ The format is based on [Keep a Changelog], and this project adheres to [Semantic
 
 ## [Unreleased]
 
+## [1.0.0] (unreleased)
+
+First release as **volumeHUDTray**, based on [volumeHUD](https://github.com/dannystewart/volumeHUD) 4.0.1 by Danny Stewart.
+
+### Added
+
+- A large, centred HUD with four sizes: Classic (200pt), Large (35% of the screen), CD Case (a real ~12.5 cm square, the default) and Massive (80%).
+- Position (centre or bottom), opacity and duration settings, plus a HUD preview.
+- A menu bar volume indicator with a red MUTED badge, a volume slider, a mute toggle, an output device picker and Settings. Option-click toggles mute.
+- Signed and notarized DMG releases, a Homebrew cask (`brew install petems/tap/volumehudtray`) and a project site.
+
+### Changed
+
+- Renamed to volumeHUDTray with the bundle ID `com.petems.volumehudtray`, so it can't clash with an installed copy of upstream volumeHUD.
+- Update checks look at volumeHUDTray's releases instead of upstream's.
+
+---
+
+The entries below are upstream volumeHUD's history, kept for reference.
+
 ## [4.0.1] (2026-11-04)
 
 ### Changed

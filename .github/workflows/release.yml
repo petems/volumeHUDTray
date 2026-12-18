@@ -1,0 +1,106 @@
+name: release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  # The cask push writes to petems/homebrew-tap, so serialise every release run.
+  group: release-publish
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Build, sign, notarize, release
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Compute version
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            VERSION="${GITHUB_REF_NAME#v}"
+            if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+              echo "::error::Tag $GITHUB_REF_NAME is not strict vX.Y.Z" >&2
+              exit 1
+            fi
+            echo "IS_TAG=true" >> "$GITHUB_ENV"
+          else
+            VERSION="0.0.0"
+            echo "IS_TAG=false" >> "$GITHUB_ENV"
+          fi
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+
+      - name: Import Developer ID Application certificate
+        uses: apple-actions/import-codesign-certs@5142e029c445c10ffc7149d172e540235a065466 # v7
+        with:
+          p12-file-base64: ${{ secrets.MACOS_CERTIFICATE }}
+          p12-password: ${{ secrets.MACOS_CERTIFICATE_PWD }}
+
+      - name: Write App Store Connect API key
+        env:
+          AC_API_KEY_B64: ${{ secrets.AC_API_KEY }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/keys"
+          echo "$AC_API_KEY_B64" | base64 --decode > "$RUNNER_TEMP/keys/AuthKey.p8"
+          chmod 600 "$RUNNER_TEMP/keys/AuthKey.p8"
+          echo "AC_API_KEY_PATH=$RUNNER_TEMP/keys/AuthKey.p8" >> "$GITHUB_ENV"
+
+      - name: Build, sign, notarize, package
+        env:
+          AC_API_KEY_ID: ${{ secrets.AC_API_KEY_ID }}
+          AC_API_ISSUER_ID: ${{ secrets.AC_API_ISSUER_ID }}
+          BUILD_NUMBER: ${{ github.run_number }}
+          REQUIRE_NOTARIZATION: '1'
+        run: scripts/release.sh "$VERSION"
+
+      - name: Cleanup API key
+        if: always()
+        run: rm -f "$AC_API_KEY_PATH"
+
+      - name: Create GitHub release
+        if: env.IS_TAG == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" \
+            "dist/volumeHUDTray-$VERSION.dmg" "dist/volumeHUDTray-$VERSION.dmg.sha256" \
+            --title "volumeHUDTray $VERSION" --generate-notes --verify-tag
+
+      - name: Upload dry-run artifact
+        if: env.IS_TAG != 'true'
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: volumeHUDTray-dryrun
+          path: dist/volumeHUDTray-*.dmg
+          if-no-files-found: error
+
+      # Needs HOMEBREW_TAP_TOKEN: a fine-grained PAT with Contents: write on petems/homebrew-tap.
+      - name: Push cask to petems/homebrew-tap
+        if: env.IS_TAG == 'true'
+        env:
+          HOMEBREW_TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+        run: |
+          set -euo pipefail
+          SHA256=$(cut -d' ' -f1 "dist/volumeHUDTray-$VERSION.dmg.sha256")
+          TAPDIR="$RUNNER_TEMP/homebrew-tap"
+          git clone --depth=1 \
+            "https://x-access-token:${HOMEBREW_TAP_TOKEN}@github.com/petems/homebrew-tap.git" "$TAPDIR"
+          mkdir -p "$TAPDIR/Casks"
+          sed -e "s|__VERSION__|${VERSION}|g" -e "s|__SHA256__|${SHA256}|g" \
+            packaging/homebrew/volumehudtray.rb.tmpl > "$TAPDIR/Casks/volumehudtray.rb"
+          cd "$TAPDIR"
+          git config user.email "actions@github.com"
+          git config user.name "github-actions[bot]"
+          git add Casks/volumehudtray.rb
+          if git diff --staged --quiet; then
+            echo "Cask unchanged; nothing to push."
+          else
+            git commit -m "volumehudtray ${VERSION}"
+            git push origin HEAD:master
+          fi

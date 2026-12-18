@@ -27,7 +27,7 @@ struct SettingsView: View {
         VStack(spacing: 0) {
             Form {
                 Section("General") {
-                    SettingsRow(description: loginItemManager.lastError ?? "Start volumeHUD automatically when you log in") {
+                    SettingsRow(description: loginItemManager.lastError ?? "Start volumeHUDTray automatically when you log in") {
                         Toggle("Open at Login", isOn: Binding(
                             get: { loginItemManager.isEnabled },
                             set: { loginItemManager.setEnabled($0) },
@@ -78,7 +78,7 @@ struct SettingsView: View {
             do {
                 isUpdateAvailable = try await UpdateChecker.isUpdateAvailable()
                 let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "4.0"
-                updateMessage = isUpdateAvailable ? "Update available!" : "volumeHUD \(version) is up to date."
+                updateMessage = isUpdateAvailable ? "Update available!" : "volumeHUDTray \(version) is up to date."
             } catch {
                 updateMessage = "Could not check for updates. \(error.localizedDescription)"
                 Logger().error("Update check failed: \(error)")
@@ -97,7 +97,7 @@ private struct LoginItemSetting: View {
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
-        SettingsRow(description: loginItemManager.lastError ?? "Start volumeHUD automatically when you log in") {
+        SettingsRow(description: loginItemManager.lastError ?? "Start volumeHUDTray automatically when you log in") {
             Toggle("Open at Login", isOn: Binding(
                 get: { loginItemManager.isEnabled },
                 set: { loginItemManager.setEnabled($0) },
@@ -244,7 +244,7 @@ private struct SettingsFooter: View {
                 #endif // !SANDBOX
                 Spacer()
                 Button(action: onQuit) {
-                    Text("Quit volumeHUD")
+                    Text("Quit volumeHUDTray")
                 }
                 .buttonStyle(.bordered)
                 .tint(.primary)

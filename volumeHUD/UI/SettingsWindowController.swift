@@ -219,7 +219,7 @@ final class SettingsWindowController: NSObject {
 
     #if !SANDBOX
         @objc private func openReleases() {
-            NSWorkspace.shared.open(URL(string: "https://github.com/dannystewart/volumeHUD/releases/latest")!)
+            if let url = UpdateChecker.latestReleaseURL { NSWorkspace.shared.open(url) }
         }
     #endif
 
@@ -229,8 +229,8 @@ final class SettingsWindowController: NSObject {
 
     private func makeMenu() -> NSMenu {
         let menu = NSMenu()
-        let applicationMenu = NSMenu(title: "volumeHUD")
-        let aboutItem = applicationMenu.addItem(withTitle: "About volumeHUD", action: #selector(showAbout), keyEquivalent: "")
+        let applicationMenu = NSMenu(title: "volumeHUDTray")
+        let aboutItem = applicationMenu.addItem(withTitle: "About volumeHUDTray", action: #selector(showAbout), keyEquivalent: "")
         aboutItem.target = self
         #if !SANDBOX
             let updateItem = applicationMenu.addItem(withTitle: "Update available!", action: #selector(openReleases), keyEquivalent: "")
@@ -242,7 +242,7 @@ final class SettingsWindowController: NSObject {
         let settingsItem = applicationMenu.addItem(withTitle: "Settings…", action: #selector(open), keyEquivalent: ",")
         settingsItem.target = self
         applicationMenu.addItem(.separator())
-        let quitItem = applicationMenu.addItem(withTitle: "Quit volumeHUD", action: #selector(quit), keyEquivalent: "q")
+        let quitItem = applicationMenu.addItem(withTitle: "Quit volumeHUDTray", action: #selector(quit), keyEquivalent: "q")
         quitItem.target = self
         let applicationItem = NSMenuItem()
         applicationItem.submenu = applicationMenu

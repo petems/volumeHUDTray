@@ -1,0 +1,49 @@
+name: ci
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build (unsigned)
+    # The project targets macOS 26 and uses an Icon Composer .icon, so it needs Xcode 26+.
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Show toolchain
+        run: xcodebuild -version
+
+      - name: Build Release
+        run: |
+          xcodebuild -quiet -project volumeHUD.xcodeproj -scheme volumeHUD -configuration Release \
+            -derivedDataPath build/DerivedData \
+            CODE_SIGNING_ALLOWED=NO CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" build
+
+      - name: Check bundle
+        run: |
+          APP=build/DerivedData/Build/Products/Release/VolumeHUDTray.app
+          plutil -p "$APP/Contents/Info.plist" | grep -E 'CFBundle(Identifier|ShortVersionString|Version|DisplayName)'
+          lipo -archs "$APP/Contents/MacOS/VolumeHUDTray"
+
+  cask:
+    name: Lint cask template
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Ruby syntax check
+        run: |
+          sed -e 's/__VERSION__/0.0.0/' -e 's/__SHA256__/0000000000000000000000000000000000000000000000000000000000000000/' \
+            packaging/homebrew/volumehudtray.rb.tmpl > /tmp/volumehudtray.rb
+          ruby -c /tmp/volumehudtray.rb
