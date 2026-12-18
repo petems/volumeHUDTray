@@ -1,0 +1,29 @@
+cask "volumehudtray" do
+  version "__VERSION__"
+  sha256 "__SHA256__"
+
+  url "https://github.com/petems/volumeHUDTray/releases/download/v#{version}/volumeHUDTray-#{version}.dmg",
+      verified: "github.com/petems/volumeHUDTray/"
+  name "volumeHUDTray"
+  desc "Big centred volume HUD and menu bar volume indicator"
+  homepage "https://petems.github.io/volumeHUDTray/"
+
+  livecheck do
+    url :url
+    strategy :github_latest
+  end
+
+  depends_on macos: ">= :tahoe"
+
+  app "VolumeHUDTray.app"
+
+  uninstall quit:       "com.petems.volumehudtray",
+            login_item: "VolumeHUDTray"
+
+  zap trash: [
+    "~/Library/Caches/com.petems.volumehudtray",
+    "~/Library/HTTPStorages/com.petems.volumehudtray",
+    "~/Library/Preferences/com.petems.volumehudtray.plist",
+    "~/Library/Saved Application State/com.petems.volumehudtray.savedState",
+  ]
+end
