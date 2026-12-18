@@ -1,6 +1,6 @@
 //
 //  StatusItemController.swift
-//  volumeHUD-PS
+//  volumeHUDTray
 //  Based on volumeHUD by Danny Stewart (MIT License)
 //
 
@@ -206,12 +206,12 @@ final class StatusItemController: NSObject, NSMenuDelegate {
     private func ensureStatusItem() -> NSStatusItem {
         if let statusItem { return statusItem }
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
-        item.autosaveName = "volumeHUD-PS"
+        item.autosaveName = "volumeHUDTray"
         // Menu bar managers (Thaw, Ice, Bartender) key saved positions on the item's AX identity,
         // preferring AXIdentifier over AXDescription/AXTitle. Both of those carry the live volume
         // here, so without a fixed identifier every volume change looks like a brand-new item and
         // gets dropped into the manager's "new items" section (hidden by default in Thaw).
-        item.button?.setAccessibilityIdentifier("volumeHUD-PS.volume")
+        item.button?.setAccessibilityIdentifier("volumeHUDTray.volume")
         item.button?.target = self
         item.button?.action = #selector(statusItemClicked(_:))
         item.button?.sendAction(on: [.leftMouseUp, .rightMouseUp])
@@ -284,7 +284,7 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         menu.addItem(settings)
 
         menu.addItem(.separator())
-        let quit = NSMenuItem(title: "Quit volumeHUD-PS", action: #selector(quit), keyEquivalent: "q")
+        let quit = NSMenuItem(title: "Quit volumeHUDTray", action: #selector(quit), keyEquivalent: "q")
         quit.target = self
         menu.addItem(quit)
 

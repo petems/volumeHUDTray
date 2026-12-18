@@ -131,7 +131,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, @preconcurrency UNUserNotifi
                 // Only show startup notification if launched manually
                 if isManualLaunch() {
                     Task { @MainActor in
-                        self.postUserNotification(title: "volumeHUD-PS started!", body: nil)
+                        self.postUserNotification(title: "volumeHUDTray started!", body: nil)
                     }
                 } else {
                     logger.info("Skipping startup notification due to automatic launch.")

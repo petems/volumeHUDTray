@@ -38,12 +38,8 @@ Releases/*
 !Releases/*.md
 
 # Other
-BuildNumber.xcconfig
 buildServer.json
-docs/
 releases/
-scripts/
+dist/
+_site/
 
-# volumeHUD-PS: keep the fork plan
-!docs/
-!docs/PLAN.md
