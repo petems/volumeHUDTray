@@ -1,3 +1,5 @@
+> Historical design notes from when this project was called volumeHUD-PS. Kept for context; the README is current.
+
 # Plan: volumeHUD-PS, a huge volume overlay plus a menu bar indicator, forked from dannystewart/volumeHUD
 
 ## Context

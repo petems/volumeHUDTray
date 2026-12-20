@@ -13,10 +13,10 @@
             let tag_name: String
         }
 
-        /// volumeHUD-PS is a local fork with no published releases; comparing against upstream's
-        /// version numbers would offer an "update" that replaces this fork. Set to an "owner/repo"
-        /// with releases to re-enable; the API request and release links are both built from it.
-        static let releasesRepo: String? = nil
+        /// volumeHUDTray publishes its own releases. Never point this at upstream: its version
+        /// numbers would offer an "update" that replaces this fork. Set to nil to disable update
+        /// checks; the API request and release links are both built from it.
+        static let releasesRepo: String? = "petems/volumeHUDTray"
 
         static var isEnabled: Bool { releasesRepo != nil }
 

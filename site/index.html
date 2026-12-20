@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>volumeHUDTray: a volume HUD you can actually see</title>
+  <meta name="description" content="A big, centred volume HUD and a menu bar volume indicator for macOS Tahoe. Built on volumeHUD by Danny Stewart.">
+  <meta property="og:title" content="volumeHUDTray">
+  <meta property="og:description" content="A big, centred volume HUD and a menu bar volume indicator for macOS Tahoe.">
+  <meta property="og:image" content="https://petems.github.io/volumeHUDTray/images/hud-cd-case.jpg">
+  <meta property="og:type" content="website">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="hero">
+    <nav class="nav">
+      <span class="brand">volumeHUD<b>Tray</b></span>
+      <span class="nav-links">
+        <a href="#why">Why</a>
+        <a href="#install">Install</a>
+        <a href="#alternatives">Alternatives</a>
+        <a href="https://github.com/petems/volumeHUDTray">GitHub</a>
+      </span>
+    </nav>
+
+    <div class="hero-body">
+      <div class="hero-copy">
+        <h1>A volume HUD you can see from across the desk.</h1>
+        <p class="lede">volumeHUDTray puts a big volume indicator in the middle of your screen and keeps the level and mute state in your menu bar. Made for macOS Tahoe and later.</p>
+        <div class="cta">
+          <code class="cmd" id="brew-cmd">brew install --cask petems/tap/volumehudtray</code>
+          <button class="copy" type="button" data-copy="brew-cmd" aria-label="Copy install command">Copy</button>
+        </div>
+        <p class="sub"><a href="https://github.com/petems/volumeHUDTray/releases/latest">Download the DMG</a> · Free and open source (MIT) · Signed and notarized</p>
+      </div>
+      <figure class="hero-media">
+        <picture>
+          <source srcset="images/hud-cd-case.jpg" media="(prefers-reduced-motion: reduce)">
+          <img src="images/hud-demo.gif" width="720" height="467" alt="A large volume HUD in the middle of a desktop, stepping down and back up">
+        </picture>
+      </figure>
+    </div>
+  </header>
+
+  <main>
+    <section id="why" class="section narrow">
+      <h2>Why this exists</h2>
+      <p>With Tahoe, Apple replaced the volume HUD Mac users had known for 25 years with a small slider in the top-right corner of the screen. It's easy to miss, and gone before you find it.</p>
+      <p><a href="https://github.com/dannystewart/volumeHUD">volumeHUD</a> by Danny Stewart brings the classic HUD back. It hides the system indicator by handling the volume keys itself. It's excellent, and this project would not exist without it.</p>
+      <p>I wanted two more things: a HUD big enough to read on a large monitor without looking for it, and the current volume and mute state visible at all times, without pressing a key. volumeHUD is Danny's personal project and doesn't take feature requests, so I built them in a fork. volumeHUDTray is that fork, with its own name and releases.</p>
+    </section>
+
+    <section class="section">
+      <h2>What you get</h2>
+      <div class="cards">
+        <article class="card">
+          <h3>Four sizes, all sharp</h3>
+          <p>Classic (200pt), Large (35% of the screen), <strong>CD Case</strong> (a real ~12.5 cm square, the default) and Massive (80%). Every size is laid out at full resolution, not scaled up from a bitmap.</p>
+        </article>
+        <article class="card">
+          <h3>A tray indicator</h3>
+          <p>The speaker icon and level sit in the menu bar, and mute shows a red <span class="muted-pill">MUTED</span> badge. Click for a slider, mute, output devices and Settings. Option-click toggles mute.</p>
+        </article>
+        <article class="card">
+          <h3>Tune it</h3>
+          <p>Choose centre or bottom position, set opacity and how long the HUD stays up, and preview your changes. Modern glass and Classic styles are both included.</p>
+        </article>
+        <article class="card">
+          <h3>Plays nicely</h3>
+          <p>It uses its own bundle ID and process name, so it won't clash with an installed copy of upstream volumeHUD. Install and update with Homebrew.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="section">
+      <h2>Pick your size</h2>
+      <figure class="wide">
+        <img src="images/hud-sizes.jpg" width="1520" height="988" loading="lazy" alt="The four HUD sizes on the same desktop: Classic, Large, CD Case and Massive">
+      </figure>
+    </section>
+
+    <section id="install" class="section narrow">
+      <h2>Install</h2>
+      <pre><code>brew install --cask petems/tap/volumehudtray</code></pre>
+      <p>Or grab the DMG from <a href="https://github.com/petems/volumeHUDTray/releases/latest">GitHub Releases</a> and drag the app to Applications. You need macOS 26 or later.</p>
+      <p>On first launch, macOS asks for <strong>Device Control and Data Access</strong>. That lets volumeHUDTray intercept the volume keys and hide Apple's indicator. It's optional, but without it you'll see both HUDs.</p>
+      <p>Using Thaw, Ice or Bartender? If the menu bar item lands in the hidden section, drag it into the visible one.</p>
+    </section>
+
+    <section id="alternatives" class="section narrow">
+      <h2>Alternatives</h2>
+      <p>Different people want different things from a volume indicator. These are worth a look:</p>
+      <ul class="alts">
+        <li><a href="https://github.com/dannystewart/volumeHUD">volumeHUD</a>: the original, classic-sized volume and brightness HUDs. Free.</li>
+        <li><a href="https://github.com/euxx/volume-grid">VolumeGrid</a>: the classic 16-tile HUD. Free.</li>
+        <li><a href="https://github.com/SeungjH/pre-tahoe-ui">Pre-Tahoe UI</a>: centred volume and brightness indicators. Free.</li>
+        <li><a href="https://github.com/AlexPerathoner/SlimHUD">SlimHUD</a>: slim bars on the edge of the screen. Free.</li>
+        <li><a href="https://manytricks.com/hudlum/">Hudlum</a>: a customisable indicator from Many Tricks. Paid.</li>
+        <li><a href="https://notchy.dev/mac-volume-hud/">Notchy</a>: volume and brightness in the notch. Paid.</li>
+        <li><a href="https://github.com/MonitorControl/MonitorControl">MonitorControl</a>: volume and brightness for external displays. Free.</li>
+      </ul>
+    </section>
+
+    <section class="section narrow credit">
+      <h2>Credit where it's due</h2>
+      <p>volumeHUDTray is a fork of <a href="https://github.com/dannystewart/volumeHUD">volumeHUD</a> by <a href="https://github.com/dannystewart">Danny Stewart</a>, used under the MIT License. The volume monitoring, key interception, HUD designs and most of the code are his. If this app helps you, please consider <a href="https://www.buymeacoffee.com/dannystewart">buying Danny a coffee</a>.</p>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p>Built by <a href="https://github.com/petems">Peter Souter</a> on top of volumeHUD by Danny Stewart · <a href="https://github.com/petems/volumeHUDTray">Source</a> · <a href="https://github.com/petems/volumeHUDTray/issues">Issues</a> · MIT License</p>
+  </footer>
+
+  <script>
+    document.querySelectorAll('[data-copy]').forEach((button) => {
+      button.addEventListener('click', async () => {
+        const text = document.getElementById(button.dataset.copy).textContent;
+        try {
+          await navigator.clipboard.writeText(text);
+          button.textContent = 'Copied';
+        } catch {
+          // No clipboard access: select the command so ⌘C copies it.
+          const selection = window.getSelection();
+          const range = document.createRange();
+          range.selectNodeContents(document.getElementById(button.dataset.copy));
+          selection.removeAllRanges();
+          selection.addRange(range);
+          button.textContent = 'Press ⌘C';
+        }
+        setTimeout(() => { button.textContent = 'Copy'; }, 1600);
+      });
+    });
+  </script>
+</body>
+</html>

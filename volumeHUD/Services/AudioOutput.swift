@@ -1,6 +1,6 @@
 //
 //  AudioOutput.swift
-//  volumeHUD-PS
+//  volumeHUDTray
 //  Based on volumeHUD by Danny Stewart (MIT License)
 //
 
