@@ -27,8 +27,9 @@ jobs:
 
       - name: Build Release
         run: |
+          # A generic destination builds every architecture, like the release archive does.
           xcodebuild -quiet -project volumeHUD.xcodeproj -scheme volumeHUD -configuration Release \
-            -derivedDataPath build/DerivedData \
+            -destination 'generic/platform=macOS' -derivedDataPath build/DerivedData \
             CODE_SIGNING_ALLOWED=NO CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" build
 
       - name: Check bundle

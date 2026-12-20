@@ -70,7 +70,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+          if IS_DRAFT=$(gh release view "$GITHUB_REF_NAME" --json isDraft --jq .isDraft 2>/dev/null); then
+            if [[ "$IS_DRAFT" == "true" ]]; then
+              # Draft assets aren't public, so a cask pointing at them would 404 for users.
+              echo "::error::Release $GITHUB_REF_NAME is a draft. Publish or delete it, then re-run." >&2
+              exit 1
+            fi
             echo "Release $GITHUB_REF_NAME already exists; keeping its assets."
           else
             gh release create "$GITHUB_REF_NAME" \

@@ -1,7 +1,7 @@
 APP        := VolumeHUDTray.app
 DERIVED    := build/DerivedData
 BUILT_APP  := $(DERIVED)/Build/Products/Release/$(APP)
-XCODEBUILD := xcodebuild -quiet -project volumeHUD.xcodeproj -scheme volumeHUD -derivedDataPath $(DERIVED)
+XCODEBUILD := xcodebuild -quiet -project volumeHUD.xcodeproj -scheme volumeHUD -destination 'generic/platform=macOS' -derivedDataPath $(DERIVED)
 
 .PHONY: help build debug install run release site clean
 
