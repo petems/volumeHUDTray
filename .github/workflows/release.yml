@@ -63,14 +63,25 @@ jobs:
         if: always()
         run: rm -f "$AC_API_KEY_PATH"
 
+      # Safe to re-run: if the release already exists (say, a previous run failed at the cask
+      # push), keep the published assets rather than replacing them with a fresh build.
       - name: Create GitHub release
         if: env.IS_TAG == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" \
-            "dist/volumeHUDTray-$VERSION.dmg" "dist/volumeHUDTray-$VERSION.dmg.sha256" \
-            --title "volumeHUDTray $VERSION" --generate-notes --verify-tag
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            echo "Release $GITHUB_REF_NAME already exists; keeping its assets."
+          else
+            gh release create "$GITHUB_REF_NAME" \
+              "dist/volumeHUDTray-$VERSION.dmg" "dist/volumeHUDTray-$VERSION.dmg.sha256" \
+              --title "volumeHUDTray $VERSION" --generate-notes --verify-tag
+          fi
+          # The cask must match the DMG people actually download, so hash the published asset.
+          mkdir -p published
+          gh release download "$GITHUB_REF_NAME" --pattern "volumeHUDTray-$VERSION.dmg" \
+            --dir published --clobber
+          echo "SHA256=$(shasum -a 256 "published/volumeHUDTray-$VERSION.dmg" | cut -d' ' -f1)" >> "$GITHUB_ENV"
 
       - name: Upload dry-run artifact
         if: env.IS_TAG != 'true'
@@ -87,11 +98,17 @@ jobs:
           HOMEBREW_TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
         run: |
           set -euo pipefail
-          SHA256=$(cut -d' ' -f1 "dist/volumeHUDTray-$VERSION.dmg.sha256")
           TAPDIR="$RUNNER_TEMP/homebrew-tap"
           git clone --depth=1 \
             "https://x-access-token:${HOMEBREW_TAP_TOKEN}@github.com/petems/homebrew-tap.git" "$TAPDIR"
           mkdir -p "$TAPDIR/Casks"
+          # Never let an older tag (a re-run or a late run) replace a newer cask.
+          CURRENT=$(sed -n 's/^ *version "\(.*\)"$/\1/p' "$TAPDIR/Casks/volumehudtray.rb" 2>/dev/null || true)
+          if [[ -n "$CURRENT" && "$CURRENT" != "$VERSION" ]] &&
+             [[ "$(printf '%s\n%s\n' "$CURRENT" "$VERSION" | sort -V | tail -1)" == "$CURRENT" ]]; then
+            echo "Tap already has volumehudtray $CURRENT, newer than $VERSION; leaving it alone."
+            exit 0
+          fi
           sed -e "s|__VERSION__|${VERSION}|g" -e "s|__SHA256__|${SHA256}|g" \
             packaging/homebrew/volumehudtray.rb.tmpl > "$TAPDIR/Casks/volumehudtray.rb"
           cd "$TAPDIR"

@@ -23,19 +23,32 @@ APP_NAME="VolumeHUDTray.app"
 DMG="$DIST/volumeHUDTray-$VERSION.dmg"
 SIGN_ID="Developer ID Application"
 
-notarize() {
-  local file="$1"
+# Prints which notarization credentials are available: "profile", "apikey" or "none".
+notary_credentials() {
   if [[ -n "${NOTARY_PROFILE:-}" ]]; then
-    xcrun notarytool submit "$file" --keychain-profile "$NOTARY_PROFILE" --wait
+    echo profile
   elif [[ -n "${AC_API_KEY_PATH:-}" ]]; then
-    xcrun notarytool submit "$file" --key "$AC_API_KEY_PATH" \
-      --key-id "${AC_API_KEY_ID:?}" --issuer "${AC_API_ISSUER_ID:?}" --wait
-  elif [[ "${REQUIRE_NOTARIZATION:-0}" == "1" ]]; then
-    echo "error: REQUIRE_NOTARIZATION=1 but no notarization credentials are set" >&2
-    exit 1
+    echo apikey
   else
-    echo "warning: no notarization credentials; skipping notarization of $(basename "$file")" >&2
-    return 1
+    echo none
+  fi
+}
+
+# Submits a file and waits. Exits the script unless Apple returns "Accepted", because
+# `notarytool submit --wait` can exit 0 for a rejected ("Invalid") submission.
+notarize() {
+  local file="$1" result status
+  local args=(--wait --output-format json)
+  case "$(notary_credentials)" in
+    profile) args+=(--keychain-profile "$NOTARY_PROFILE") ;;
+    apikey) args+=(--key "$AC_API_KEY_PATH" --key-id "${AC_API_KEY_ID:?}" --issuer "${AC_API_ISSUER_ID:?}") ;;
+  esac
+  result="$(xcrun notarytool submit "$file" "${args[@]}")"
+  echo "$result"
+  status="$(plutil -extract status raw - <<<"$result" 2>/dev/null || true)"
+  if [[ "$status" != "Accepted" ]]; then
+    echo "error: notarization of $(basename "$file") finished with status '${status:-unknown}'" >&2
+    exit 1
   fi
 }
 
@@ -60,13 +73,19 @@ APP="$DIST/export/$APP_NAME"
 codesign --verify --deep --strict --verbose=2 "$APP"
 
 NOTARIZED=0
-echo "==> Notarizing app"
-ditto -c -k --keepParent "$APP" "$DIST/app.zip"
-if notarize "$DIST/app.zip"; then
+if [[ "$(notary_credentials)" != "none" ]]; then
+  echo "==> Notarizing app"
+  ditto -c -k --keepParent "$APP" "$DIST/app.zip"
+  notarize "$DIST/app.zip"
+  rm -f "$DIST/app.zip"
   xcrun stapler staple "$APP"
   NOTARIZED=1
+elif [[ "${REQUIRE_NOTARIZATION:-0}" == "1" ]]; then
+  echo "error: REQUIRE_NOTARIZATION=1 but no notarization credentials are set" >&2
+  exit 1
+else
+  echo "warning: no notarization credentials; the app and DMG will be signed but not notarized" >&2
 fi
-rm -f "$DIST/app.zip"
 
 echo "==> Building DMG"
 STAGING="$DIST/dmg"
